@@ -1,0 +1,43 @@
+J1 9 position header kk156
+
+1   NC      (CB1) SPARE
+2   SIRQ    (CA1)
+3   SD1     (PB1)
+4   SD0     (PB0)
+5   NC      (PB4) STAT1
+6   STAT0   (PB4)
+7   Key
+8   SD3     (PB3)
+9   SD2     (PB2)
+
+
+J2 12 position header kk156
+
+1   GND  (NC)
+2   GND  (NC)
+3   +5
+4   +5
+5   +12
+6   +12  (NC)
+7   GND
+8   KEY
+9   Reset from CPU
+10  Reset from CPU (NC)
+11  GND
+12  NC
+
+
+J3 12 position header kk156
+
+1   Volume Wiper
+2   Audio +
+3   Audio -
+4   Audio Shield
+5   NC
+6   NC
+7   NC
+8   NC
+9   KEY
+10  Volume +
+11  NC
+12  Volume -

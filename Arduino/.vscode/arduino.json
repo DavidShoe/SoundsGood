@@ -1,0 +1,7 @@
+{
+    "sketch": "Arduino.ino",
+    "board": "arduino:avr:uno",
+    "programmer": "avrisp",
+    "port": "COM4",
+    "output": "build"
+}

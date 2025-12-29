@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Arduino CLI Build with Output Directory",
+			"type": "shell",
+			"command": "arduino-cli compile --fqbn arduino:avr:uno --build-path ./build Arduino.ino",
+			"args": [],
+			"problemMatcher": [],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			}
+		}
+	]
+}
