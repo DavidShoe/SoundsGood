@@ -1,45 +1,61 @@
-// SoundsGood.cpp
-#include "SoundsGood.hpp"
-
-
+#include "soundsgood.hpp"
 
 void SoundsGood::begin() {
-    // Set up the 4-bit command bus pins
     pinMode(SG_SD0_PIN, OUTPUT);
     pinMode(SG_SD1_PIN, OUTPUT);
     pinMode(SG_SD2_PIN, OUTPUT);
     pinMode(SG_SD3_PIN, OUTPUT);
 
-    // Optional status lines (if used)
-#ifdef SG_STAT0_PIN
-    pinMode(SG_STAT0_PIN, INPUT);
-#endif
-#ifdef SG_SIRQ_PIN
-    pinMode(SG_SIRQ_PIN, INPUT);
-#endif
-
-    // Reset pin (if used)
-#ifdef SG_RESET_PIN
     pinMode(SG_RESET_PIN, OUTPUT);
-    digitalWrite(SG_RESET_PIN, HIGH); // Not asserting reset
-#endif
+    digitalWrite(SG_RESET_PIN, HIGH);
+
+    pinMode(SG_STAT0_PIN, INPUT_PULLUP);
+    pinMode(SG_SIRQ_PIN, INPUT_PULLUP);
 }
 
-void SoundsGood::sendRaw(uint8_t cmd, uint8_t unused) {
-    // Write 4-bit command to the bus
-    digitalWrite(SG_SD0_PIN, (cmd >> 0) & 1);
-    digitalWrite(SG_SD1_PIN, (cmd >> 1) & 1);
-    digitalWrite(SG_SD2_PIN, (cmd >> 2) & 1);
-    digitalWrite(SG_SD3_PIN, (cmd >> 3) & 1);
-    strobe();
+void SoundsGood::reset() {
+    digitalWrite(SG_RESET_PIN, LOW);
+    delay(10);
+    digitalWrite(SG_RESET_PIN, HIGH);
+    delay(100);
+}
+
+void SoundsGood::setDataLines(uint8_t value) {
+    digitalWrite(SG_SD0_PIN, value & 0x01);
+    digitalWrite(SG_SD1_PIN, value & 0x02);
+    digitalWrite(SG_SD2_PIN, value & 0x04);
+    digitalWrite(SG_SD3_PIN, value & 0x08);
+}
+
+void SoundsGood::writeNibble(uint8_t value) {
+    setDataLines(value & 0x0F);
+    delayMicroseconds(20);
 }
 
 void SoundsGood::sendCommand(uint8_t cmd) {
-    // For now, just send the 4-bit command directly
-    sendRaw(cmd, 0);
-}
+    // -----------------------------
+    // WRITE #1: Start frame marker
+    // -----------------------------
+    uint8_t v1 = 0x01;
+    writeNibble(v1);
+    delayMicroseconds(50);
 
-void SoundsGood::strobe() {
-    // If a strobe pin is needed, implement here. Otherwise, this is a no-op.
-    // (No strobe pin defined in macros, so left empty)
+    // -----------------------------
+    // Extract upper nibble (Z80 logic)
+    // -----------------------------
+    uint8_t nib = (cmd >> 4) & 0x0F;
+
+    // -----------------------------
+    // WRITE #2: Data nibble + flags
+    // -----------------------------
+    uint8_t v2 = nib | 0x01 | 0x20;
+    writeNibble(v2);
+    delayMicroseconds(50);
+
+    // -----------------------------
+    // WRITE #3: Clear bit 0 (strobe)
+    // -----------------------------
+    uint8_t v3 = (nib | 0x20) & 0xFE;
+    writeNibble(v3);
+    delayMicroseconds(50);
 }

@@ -2,21 +2,11 @@
 #include "SoundsGood.hpp"
 SoundsGood soundsGood;
 
-#define SG_SD0_PIN      2
-#define SG_SD1_PIN      3
-#define SG_SD2_PIN      4
-#define SG_SD3_PIN      5
-
-#define SG_STAT0_PIN    6
-#define SG_SIRQ_PIN     7
-
-#define SG_RESET_PIN    8
-
 void setup() {
     pinMode(LED_BUILTIN, OUTPUT);
     Serial.begin(19200);
 
-    Serial.write("SoundsGood Test Starting v.01...\n");
+    Serial.write("SoundsGood Test Starting v.02...\n");
 
     // Blink the built-in LED 3 times to indicate setup is complete
     for (int i = 0; i < 3; i++) {
@@ -29,6 +19,10 @@ void setup() {
     // setup SoundsGood module
     Serial.write("Initializing SoundsGood module...\n");
     soundsGood.begin();
+
+    Serial.write("Resetting SoundsGood module...\n");
+    soundsGood.reset();
+    delay(500);
 
     Serial.write("Startup done\n");
 }

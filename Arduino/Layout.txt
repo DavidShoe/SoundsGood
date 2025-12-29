@@ -41,3 +41,75 @@ J3 12 position header kk156
 10  Volume +
 11  NC
 12  Volume -
+
+
+
+
+                                                                                                                                                          
+OUT06 A=2D  PC=05D8
+
+Write @$06 0000002C
+
+OUT06 A=2C  PC=05E0
+
+Write @$06 00000034
+
+OUT06 A=34  PC=05BB
+
+Write @$06 00000035
+
+OUT06 A=35  PC=05C3
+
+Write @$06 0000002D
+
+OUT06 A=2D  PC=05D8
+
+Write @$06 0000002C
+
+OUT06 A=2C  PC=05E0
+
+>clear
+ ^
+unknown command
+>wpdi 1
+Watchpoint 1 disabled
+OUT06 A=34  PC=05BB
+
+OUT06 A=35  PC=05C3
+
+OUT06 A=2D  PC=05D8
+
+OUT06 A=2C  PC=05E0
+
+
+OUT06 A=3B  PC=05C3
+
+OUT06 A=2D  PC=05D8
+
+OUT06 A=2C  PC=05E0
+
+OUT06 A=2C  PC=05BB
+
+OUT06 A=2D  PC=05C3
+
+OUT06 A=25  PC=05D8
+
+OUT06 A=24  PC=05E0
+
+>;
+ ^
+
+Growl
+OUT06 A=2C  PC=05BB
+OUT06 A=2D  PC=05C3
+OUT06 A=25  PC=05D8
+OUT06 A=24  PC=05E0
+
+
+Coin up sound
+OUT06 A=3A  PC=05BB
+OUT06 A=3B  PC=05C3
+OUT06 A=2D  PC=05D8
+OUT06 A=2C  PC=05E0
+
+
