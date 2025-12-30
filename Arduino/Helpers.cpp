@@ -1,17 +1,24 @@
+#include "SoundsGood.hpp"
 #include "Helpers.hpp"
 
-// Returns true if the delay completed normally
-// Returns false if aborted by user input
-bool AbortableDelay(unsigned long ms) {
+extern bool csvLogging;
+
+
+char AbortableDelay(unsigned long ms) {
     unsigned long start = millis();
+
     while (millis() - start < ms) {
         if (Serial.available()) {
-            // Clear buffer so next command behaves normally
+            char c = Serial.read();
+
+            // Clear any extra buffered input
             while (Serial.available()) Serial.read();
-            return false; // aborted
+
+            return c;  // return the character pressed
         }
     }
-    return true; // completed
+
+    return 0; // no key pressed
 }
 
 
