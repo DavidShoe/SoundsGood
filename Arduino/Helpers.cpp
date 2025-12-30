@@ -69,3 +69,78 @@ void sendWithDebug(uint8_t cmd) {
     Serial.println("[DONE]");
     Serial.println();
 }
+
+struct TestPin {
+    const char* name;
+    uint8_t pin;
+};
+
+TestPin testPins[] = {
+    { "RESET", SG_RESET_PIN },
+    { "STAT0", SG_STAT0_PIN },
+    { "IRQ",   SG_SIRQ_PIN },
+    { "SD0",   SG_SD0_PIN },
+    { "SD1",   SG_SD1_PIN },
+    { "SD2",   SG_SD2_PIN },
+    { "SD3",   SG_SD3_PIN },
+    // Add more as needed
+};
+
+const uint8_t NUM_TEST_PINS = sizeof(testPins) / sizeof(TestPin);
+
+void UnitTestMode() {
+    Serial.println("[UNIT] Entering unit test mode.");
+    Serial.println("[UNIT] Press < or > to change pins, D to exit.");
+    Serial.println();
+
+    uint8_t index = 0;
+    bool level = false;
+    unsigned long lastToggle = millis();
+
+    // Configure all pins as outputs
+    for (uint8_t i = 0; i < NUM_TEST_PINS; i++) {
+        pinMode(testPins[i].pin, OUTPUT);
+        digitalWrite(testPins[i].pin, LOW);
+    }
+
+    while (true) {
+
+        // Toggle every 250ms
+        if (millis() - lastToggle >= 250) {
+            lastToggle = millis();
+            level = !level;
+            digitalWrite(testPins[index].pin, level ? HIGH : LOW);
+
+            Serial.print("[UNIT] ");
+            Serial.print(testPins[index].name);
+            Serial.print(" = ");
+            Serial.println(level ? "HIGH" : "LOW");
+        }
+
+        // Check for user input
+        if (Serial.available()) {
+            char c = Serial.read();
+
+            if (c == 'D' || c == 'd') {
+                Serial.println("[UNIT] Exiting unit test mode.");
+                Serial.println();
+                return;
+            }
+
+            if (c == '>') {
+                index = (index + 1) % NUM_TEST_PINS;
+                Serial.print("[UNIT] Switched to pin: ");
+                Serial.println(testPins[index].name);
+            }
+
+            if (c == '<') {
+                index = (index == 0) ? NUM_TEST_PINS - 1 : index - 1;
+                Serial.print("[UNIT] Switched to pin: ");
+                Serial.println(testPins[index].name);
+            }
+
+            // Clear buffer
+            while (Serial.available()) Serial.read();
+        }
+    }
+}

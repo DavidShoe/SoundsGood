@@ -27,7 +27,7 @@ void setup()
 
     Serial.println();
     Serial.println("====================================");
-    Serial.println("   Sounds Good Control Console v 0.6 ");
+    Serial.println("   Sounds Good Control Console v 0.7 ");
     Serial.println("====================================");
     Serial.println("Commands:");
     Serial.println("  S  - Send silence (00)");
@@ -35,6 +35,7 @@ void setup()
     Serial.println("  T  - Test sweep (01-FF)");
     Serial.println("  M  - Manual command entry (00-FF)");
     Serial.println("  L  - Toggle CSV logging on/off");
+    Serial.println("  U  - Unit test mode (pin toggle)");
     Serial.println();
 
     startTime = millis(); // Initialize start time
@@ -181,6 +182,14 @@ void loop()
         Serial.print("[INFO] CSV logging is now ");
         Serial.println(csvLogging ? "ON" : "OFF");
         Serial.println();
+        return;
+    }
+
+    // ---------------------------------------------------------
+    // U — Unit Test Mode
+    // ---------------------------------------------------------
+    if (c == 'U' || c == 'u') {
+        UnitTestMode();
         return;
     }
 
