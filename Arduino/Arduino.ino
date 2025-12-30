@@ -1,18 +1,67 @@
 #include <Arduino.h>
 #include "soundsgood.hpp"
+#include "Helpers.hpp"
 
 SoundsGood sg;
-
 unsigned long startTime = 0; // Variable to store start time
-const unsigned long interval = 10000; // 10 seconds
+const unsigned long interval = 1000; // 1 second
 
+bool csvLogging = false;
+
+uint8_t readHexByteFromSerial() {
+    while (!Serial.available()) { }
+    char hi = Serial.read();
+
+    while (!Serial.available()) { }
+    char lo = Serial.read();
+
+    auto hexToNib = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+        if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+        return -1;
+    };
+
+    int h = hexToNib(hi);
+    int l = hexToNib(lo);
+
+    if (h < 0 || l < 0) return 0;
+
+    return (uint8_t)((h << 4) | l);
+}
+
+void sendWithDebug(uint8_t cmd) {
+    uint8_t host = (cmd >> 4) & 0x0F;
+    bool isLoop = (host == 0x1);
+
+    Serial.print("[ACTION] Sending command 0x");
+    Serial.println(cmd, HEX);
+
+    if (isLoop) {
+        Serial.println("[INFO] Looping sound detected (engine/helicopter).");
+    }
+
+    sg.sendCommand(cmd);
+
+    if (csvLogging) {
+        Serial.print("CMD,0x");
+        Serial.print(cmd, HEX);
+        Serial.print(",HOST,0x");
+        Serial.print(host, HEX);
+        Serial.print(",LOOP,");
+        Serial.println(isLoop ? "1" : "0");
+    }
+
+    Serial.println("[DONE]");
+    Serial.println();
+}
 
 void setup() {
     Serial.begin(115200);
     sg.begin();
     sg.reset();
 
-    pinMode(LED_BUILTIN, OUTPUT);
+   pinMode(LED_BUILTIN, OUTPUT);
     // Blink the built-in LED 3 times to indicate setup is complete
     for (int i = 0; i < 3; i++) {
         digitalWrite(LED_BUILTIN, HIGH);
@@ -20,21 +69,26 @@ void setup() {
         digitalWrite(LED_BUILTIN, LOW);
         delay(200);
     }
+    
     Serial.println();
     Serial.println("====================================");
-    Serial.println("   Sounds Good Test Console Ready v.04");
+    Serial.println("   Sounds Good Control Console v 0.5 ");
     Serial.println("====================================");
-    Serial.println("Type 0–F to send a host code");
-    Serial.println("Type R to reset the sound board");
+    Serial.println("Commands:");
+    Serial.println("  S  - Send silence (00)");
+    Serial.println("  R  - Reset sound board (0.5s)");
+    Serial.println("  T  - Test sweep (01-FF)");
+    Serial.println("  M  - Manual command entry (00-FF)");
+    Serial.println("  L  - Toggle CSV logging on/off");
     Serial.println();
 
-    startTime = millis(); // Initialize start time
+    startTime = millis(); // Initialize start time}
 }
 
 void loop() {
     // Flash the led every second to show we're alive
     unsigned long elapsedTime = millis() - startTime;
-    if (elapsedTime >= 1000) {
+    if (elapsedTime >= interval) {
         digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
         startTime = millis();
     }
@@ -44,87 +98,86 @@ void loop() {
 
     char c = Serial.read();
 
-    // Reset command
+    // ---------------------------------------------------------
+    // S — Silence
+    // ---------------------------------------------------------
+    if (c == 'S' || c == 's') {
+        Serial.println("[ACTION] Sending SILENCE (00)...");
+        sendWithDebug(0x00);
+        return;
+    }
+
+    // ---------------------------------------------------------
+    // R — Reset
+    // ---------------------------------------------------------
     if (c == 'R' || c == 'r') {
-        Serial.println("[ACTION] Sending RESET to sound board...");
+        Serial.println("[ACTION] Resetting sound board (0.5s)...");
         sg.reset();
-        Serial.println("[DONE] Sound board reset complete.");
+        Serial.println("[DONE] Reset complete.");
         Serial.println();
         return;
     }
 
-    // Hex digit?
-    uint8_t host;
+    // ---------------------------------------------------------
+    // T — Test sweep
+    // ---------------------------------------------------------
+    if (c == 'T' || c == 't') {
+        Serial.println("[ACTION] Starting test sweep (01-FF)...");
+        for (uint16_t v = 1; v <= 255; v++) {
+            // Abort test mode if any key is pressed
+            if (Serial.available()) {
+                Serial.println("[ABORT] Input detected. Exiting test sweep early.");
+                // Clear the input buffer
+                while (Serial.available()) Serial.read();
+                break;
+            }
 
-    if (c >= '0' && c <= '9')
-        host = c - '0';
-    else if (c >= 'A' && c <= 'F')
-        host = 10 + (c - 'A');
-    else if (c >= 'a' && c <= 'f')
-        host = 10 + (c - 'a');
-    else
-        return; // ignore anything else
+            Serial.print("[TEST] Sending command: 0x");
+            Serial.println(v, HEX);
 
-    Serial.print("[ACTION] Sending host code: 0x");
-    Serial.println(host, HEX);
+            sendWithDebug((uint8_t)v);
 
-    sg.sendHostCode(host);
+            Serial.println("[WAIT] 1 second...");
+            AbortableDelay(1000);
 
-    Serial.println("[DONE] Command sent.");
-    Serial.println();
-}
+            Serial.println("[ACTION] Sending SILENCE...");
+            sendWithDebug(0x00);
 
-/*
-#include <Arduino.h>
-#include "SoundsGood.hpp"
-SoundsGood soundsGood;
+            Serial.println("[STEP DONE]");
+            Serial.println();
+        }
 
-void setup() {
-    pinMode(LED_BUILTIN, OUTPUT);
-    Serial.begin(19200);
-
-    Serial.write("SoundsGood Test Starting v.02...\n");
-
-    // Blink the built-in LED 3 times to indicate setup is complete
-    for (int i = 0; i < 3; i++) {
-        digitalWrite(LED_BUILTIN, HIGH);
-        delay(200);
-        digitalWrite(LED_BUILTIN, LOW);
-        delay(200);
+        Serial.println("[DONE] Test sweep complete.");
+        Serial.println();
+        return;
     }
 
-    // setup SoundsGood module
-    Serial.write("Initializing SoundsGood module...\n");
-    soundsGood.begin();
+    // ---------------------------------------------------------
+    // M — Manual entry
+    // ---------------------------------------------------------
+    if (c == 'M' || c == 'm') {
+        Serial.println("[INPUT] Enter 2 hex digits (00–FF):");
+        uint8_t val = readHexByteFromSerial();
 
-    Serial.write("Resetting SoundsGood module...\n");
-    soundsGood.reset();
-    delay(500);
+        Serial.print("[ACTION] Sending manual command: 0x");
+        Serial.println(val, HEX);
 
-    Serial.write("Startup done\n");
+        sendWithDebug(val);
+        return;
+    }
+
+    // ---------------------------------------------------------
+    // L — Toggle CSV logging
+    // ---------------------------------------------------------
+    if (c == 'L' || c == 'l') {
+        csvLogging = !csvLogging;
+        Serial.print("[INFO] CSV logging is now ");
+        Serial.println(csvLogging ? "ON" : "OFF");
+        Serial.println();
+        return;
+    }
+
+    // ---------------------------------------------------------
+    // Ignore anything else
+    // ---------------------------------------------------------
 }
-
-#define COMMAND_SILENCE 0x00
-
-#define COMMAND_HELICOPTER_STOP 0x01
-#define COMMAND_HELICOPTER 0x10
-
-
-void loop() {
-    Serial.write("Sending SoundsGood commands...\n");
-    // Example: send command 0x10 (helicopter)
-    soundsGood.sendCommand(COMMAND_HELICOPTER);
-
-    // let it play for 2 seconds
-    Serial.write("Waiting 2 seconds...\n");
-    delay(2000);
-
-    // Example: stop command 0x01 (helicopter stop)
-    Serial.write("Stopping helicopter sound...\n");
-    soundsGood.sendCommand(COMMAND_HELICOPTER_STOP);
-
-    // 2 seconds of silence
-    Serial.write("Waiting 2 seconds of silence...\n");
-    delay(2000);
-}
-*/

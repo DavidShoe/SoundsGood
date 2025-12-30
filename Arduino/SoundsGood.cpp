@@ -12,7 +12,7 @@ void SoundsGood::begin() {
 
 void SoundsGood::reset() {
     digitalWrite(SG_RESET_PIN, LOW);
-    delay(10);
+    delay(400);
     digitalWrite(SG_RESET_PIN, HIGH);
     delay(100);
 }
