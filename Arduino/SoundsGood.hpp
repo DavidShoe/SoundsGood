@@ -38,6 +38,8 @@ public:
     void sendCommand(uint8_t cmd);     // full 8‑bit command (upper nibble used)
 
 private:
+    void sendNibble(uint8_t nib);
+
     void writeNibble(uint8_t value);
     void setDataLines(uint8_t value);
 };

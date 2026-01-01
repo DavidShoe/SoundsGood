@@ -113,3 +113,74 @@ OUT06 A=2D  PC=05D8
 OUT06 A=2C  PC=05E0
 
 
+
+
+                                                                                                                                                          
+OUT06 Val=23  PC=05C3
+
+OUT06 Val=2B  PC=05D8
+
+OUT06 Val=2A  PC=05E0
+
+Memory $e61d changed to FF
+
+Memory $e61d changed to 3B
+
+OUT06 Val=36  PC=05BB
+
+OUT06 Val=37  PC=05C3
+
+OUT06 Val=27  PC=05D8
+
+OUT06 Val=26  PC=05E0
+
+Memory $e61d changed to FF
+
+Memory $e61d changed to 51
+
+OUT06 Val=22  PC=05BB
+
+OUT06 Val=23  PC=05C3
+
+OUT06 Val=2B  PC=05D8
+
+OUT06 Val=2A  PC=05E0
+
+Memory $e61d changed to FF
+
+Memory $e61d changed to 3B
+
+
+
+ ^
+ambiguous command
+>wpi 06,1,w,1,{ printf "OUT06 Val=%02X  PC=%04X\n", wpdata, pc; g }
+Watchpoint 10 set
+OUT06 Val=35  PC=05C3
+
+OUT06 Val=2D  PC=05D8
+
+OUT06 Val=2C  PC=05E0
+
+Memory $e61d changed to FF
+
+Memory $e61d changed to 6A
+
+Stopped at breakpoint 3
+OUT06 Val=34  PC=05BB
+
+OUT06 Val=35  PC=05C3
+
+OUT06 Val=2D  PC=05D8
+
+OUT06 Val=2C  PC=05E0
+
+Memory $e61d changed to FF
+
+Memory $e61d changed to 6A
+OUT06 Val=34  PC=05BB
+OUT06 Val=35  PC=05C3
+OUT06 Val=2D  PC=05D8
+OUT06 Val=2C  PC=05E0
+
+Memory $e61d changed to FF
