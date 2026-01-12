@@ -34,12 +34,14 @@ class SoundsGood {
 public:
     void begin();
     void reset();
-    void sendHostCode(uint8_t host);   // NEW: send 0–15 directly
+    void sendHostCode(uint8_t host);  
     void sendCommand(uint8_t cmd);     // full 8‑bit command (upper nibble used)
+    void OP6(uint8_t value);           // Route Z80 OP6 output byte to Arduino pins
+    void SendSoundCommand(uint8_t cmd);
 
 private:
     void sendNibble(uint8_t nib);
-
+    void writeNibble(uint8_t nibble, bool sIRQHigh);
     void writeNibble(uint8_t value);
     void setDataLines(uint8_t value);
 };

@@ -1,5 +1,8 @@
 {
     "port": "COM4",
+    "defaultBaudRate": 115200,
     "board": "arduino:avr:uno",
-    "programmer": "avrisp"
+    "programmer": "avrisp",
+    "sketch": "Arduino\\Arduino.ino",
+    "output": "build"
 }

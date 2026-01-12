@@ -114,7 +114,8 @@ void UnitTestMode() {
             Serial.print("[UNIT] ");
             Serial.print(testPins[index].name);
             Serial.print(" = ");
-            Serial.println(level ? "HIGH" : "LOW");
+            Serial.print(level ? "HIGH" : "LOW");
+            Serial.println("   [D]one");
         }
 
         // Check for user input

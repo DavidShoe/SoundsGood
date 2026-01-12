@@ -4,8 +4,8 @@
 
 unsigned long startTime = 0;         // Variable to store start time
 const unsigned long interval = 1000; // 1 second
-uint16_t LoopFlags = 0;
-uint16_t SoundExist = 0;
+uint8_t LoopFlags = 0;
+uint8_t SoundExist = 0;
 bool csvLogging = false;
 SoundsGood sg;
 
@@ -25,21 +25,11 @@ void setup()
         delay(200);
     }
 
-    Serial.println();
-    Serial.println("====================================");
-    Serial.println("   Sounds Good Control Console v 0.7 ");
-    Serial.println("====================================");
-    Serial.println("Commands:");
-    Serial.println("  S  - Send silence (00)");
-    Serial.println("  R  - Reset sound board (0.5s)");
-    Serial.println("  T  - Test sweep (01-FF)");
-    Serial.println("  M  - Manual command entry (00-FF)");
-    Serial.println("  L  - Toggle CSV logging on/off");
-    Serial.println("  U  - Unit test mode (pin toggle)");
-    Serial.println();
+    ShowMenu();
 
     startTime = millis(); // Initialize start time
 }
+
 
 void loop()
 {
@@ -56,144 +46,210 @@ void loop()
 
     char c = Serial.read();
 
-    // ---------------------------------------------------------
-    // S — Silence
-    // ---------------------------------------------------------
-    if (c == 'S' || c == 's')
-    {
-        Serial.println("[ACTION] Sending SILENCE (00)...");
-        sendWithDebug(0x00);
-        return;
+    switch (c) {
+        case 'S': case 's':
+            handleSilence();
+            break;
+        case 'R': case 'r':
+            handleReset();
+            break;
+        case 'T': case 't':
+            handleTestSweep();
+            break;
+        case 'M': case 'm':
+            handleManualEntry();
+            break;
+        case 'L': case 'l':
+            handleToggleCSV();
+            break;
+        case 'H': case 'h':
+            handleHelicopterLoop();
+            break;
+
+        case 'E': case 'e':
+            handleEngineLoop();
+            break;
+
+        case 'G': case 'g':
+            handleShot();
+            break;
+
+        case 'C': case 'c':
+            handleCoinUp();
+            break;
+        
+        case 'I': case 'i':
+            handleIntro();
+            break;
+        
+        case 'U': case 'u':
+            UnitTestMode();
+            break;
+
+        default:
+            // Ignore anything else just show the menu
+            ShowMenu();
+            break;
+    }
+}
+    
+bool helicopterPlaying = false;
+void handleHelicopterLoop() {
+    if (helicopterPlaying) {
+        Serial.println(F("[ACTION] Stopping Helicopter_Loop (0x01)..."));
+        sg.SendSoundCommand(0x01);
+    }else {
+        Serial.println(F("[ACTION] Playing Helicopter_Loop (0x10)..."));
+        sg.SendSoundCommand(0x10);
     }
 
-    // ---------------------------------------------------------
-    // R — Reset
-    // ---------------------------------------------------------
-    if (c == 'R' || c == 'r')
-    {
-        Serial.println("[ACTION] Resetting sound board (0.5s)...");
-        sg.reset();
-        Serial.println("[DONE] Reset complete.");
-        Serial.println();
-        return;
+    helicopterPlaying = !helicopterPlaying;
+}
+
+
+bool enginePlaying = false;
+void handleEngineLoop() {
+    if (enginePlaying) {
+        Serial.println(F("[ACTION] Stopping Engine_Loop (0x05)..."));
+        sg.SendSoundCommand(0x05);
+    }else {
+        Serial.println(F("[ACTION] Playing Engine_Loop (0x12)..."));
+        sg.SendSoundCommand(0x12);
     }
 
-    // ---------------------------------------------------------
-    // T — Test sweep
-    // ---------------------------------------------------------
-    if (c == 'T' || c == 't')
-    {
-        Serial.println("[ACTION] Starting test sweep (01-FF)...");
-        for (uint16_t v = 1; v <= 255; v++)
-        {
-            // Abort immediately if key pressed
-            if (Serial.available()) {
-                char c = Serial.read();
-                if (c == 'X' || c == 'x') {
-                    Serial.println("[ABORT] Exiting sweep.");
-                    return;
-                }
-            }
+    enginePlaying = !enginePlaying;
+}
 
-            uint8_t host = (v >> 4) & 0x0F;
-            uint16_t mask = (1 << host);
 
-            sendWithDebug((uint8_t)v);
+void handleSilence() {
+    Serial.println(F("[ACTION] Sending SILENCE (00)..."));
+    sg.SendSoundCommand(0x00);
+}
 
-            Serial.println("[WAIT] 1 second...");
-            char action = AbortableDelay(1000);
+void handleReset() {
+    Serial.println(F("[ACTION] Resetting sound board (0.5s)..."));
+    sg.reset();
+    Serial.println(F("[DONE] Reset complete."));
+    Serial.println();
+}
 
-            if (action == 'X' || action == 'x') {
-                Serial.println("[ABORT] Exiting sweep.");
+void handleTestSweep() {
+    // Looping reset flags are 01 - 0F.
+    // It appears there are no sounds after 7F on the Rampage SG board
+    Serial.println(F("[ACTION] Starting test sweep (10-7F)..."));
+    for (uint16_t v = 0x10; v <= 0x7F; v++) {
+        // Abort immediately if key pressed
+        if (Serial.available()) {
+            char c = Serial.read();
+            if (c == 'X' || c == 'x') {
+                Serial.println(F("[ABORT] Exiting sweep."));
                 return;
             }
-
-            if (action == 'L' || action == 'l')
-            {
-                LoopFlags |= mask;
-                SoundExist |= mask; // looping implies sound exists
-                Serial.println("[TAG] Marked as LOOPING.");
+        }
+        uint8_t host = (v >> 4) & 0x0F;
+        uint8_t mask = (1 << host);
+        sg.SendSoundCommand((uint8_t)v);
+        Serial.println(F("[WAIT] 1 second..."));
+        char action = AbortableDelay(1000);
+        if (action == 'X' || action == 'x') {
+            Serial.println(F("[ABORT] Exiting sweep."));
+            return;
+        }
+        if (action == 'L' || action == 'l') {
+            LoopFlags |= mask;
+            SoundExist |= mask; // looping implies sound exists
+            Serial.println(F("[TAG] Marked as LOOPING."));
+        }
+        if (action == 'S' || action == 's') {
+            SoundExist |= mask;
+            Serial.println(F("[TAG] Marked as SOUND EXISTS."));
+        }
+        Serial.println(F("[ACTION] Sending SILENCE..."));
+        sg.SendSoundCommand(0x00);
+        Serial.println(F("[STEP DONE]"));
+        Serial.println();
+    }
+    Serial.println(F("[DONE] Test sweep complete."));
+    Serial.println();
+    Serial.println(F("===================================="));
+    Serial.println(F("           SWEEP SUMMARY            "));
+    Serial.println(F("===================================="));
+    for (uint8_t host = 0; host < 16; host++) {
+        uint16_t mask = (1 << host);
+        if (SoundExist & mask) {
+            Serial.print(F("Host 0x"));
+            Serial.print(host, HEX);
+            Serial.print(F("  → Sound played"));
+            if (LoopFlags & mask) {
+                Serial.print(F(" (looping)"));
             }
-
-            if (action == 'S' || action == 's')
-            {
-                SoundExist |= mask;
-                Serial.println("[TAG] Marked as SOUND EXISTS.");
-            }
-
-            Serial.println("[ACTION] Sending SILENCE...");
-            sendWithDebug(0x00);
-
-            Serial.println("[STEP DONE]");
             Serial.println();
         }
-        Serial.println("[DONE] Test sweep complete.");
-        Serial.println();
-
-        Serial.println("====================================");
-        Serial.println("           SWEEP SUMMARY            ");
-        Serial.println("====================================");
-
-        for (uint8_t host = 0; host < 16; host++)
-        {
-            uint16_t mask = (1 << host);
-
-            if (SoundExist & mask)
-            {
-                Serial.print("Host 0x");
-                Serial.print(host, HEX);
-                Serial.print("  → Sound played");
-
-                if (LoopFlags & mask)
-                {
-                    Serial.print(" (looping)");
-                }
-
-                Serial.println();
-            }
-        }
-
-        Serial.println("====================================");
-        Serial.println();
-        return;
     }
-
-    // ---------------------------------------------------------
-    // M — Manual entry
-    // ---------------------------------------------------------
-    if (c == 'M' || c == 'm')
-    {
-        Serial.println("[INPUT] Enter 2 hex digits (00–FF):");
-        uint8_t val = readHexByteFromSerial();
-
-        Serial.print("[ACTION] Sending manual command: 0x");
-        Serial.println(val, HEX);
-
-        sendWithDebug(val);
-        return;
-    }
-
-    // ---------------------------------------------------------
-    // L — Toggle CSV logging
-    // ---------------------------------------------------------
-    if (c == 'L' || c == 'l')
-    {
-        csvLogging = !csvLogging;
-        Serial.print("[INFO] CSV logging is now ");
-        Serial.println(csvLogging ? "ON" : "OFF");
-        Serial.println();
-        return;
-    }
-
-    // ---------------------------------------------------------
-    // U — Unit Test Mode
-    // ---------------------------------------------------------
-    if (c == 'U' || c == 'u') {
-        UnitTestMode();
-        return;
-    }
-
-    // ---------------------------------------------------------
-    // Ignore anything else
-    // ---------------------------------------------------------
+    Serial.println(F("===================================="));
+    Serial.println();
 }
+
+void handleManualEntry() {
+    Serial.println(F("[INPUT] Enter 2 hex digits (00-7F):"));
+    uint8_t val = readHexByteFromSerial();
+    Serial.print(F("[ACTION] Sending manual command: 0x"));
+    Serial.println(val, HEX);
+    sg.SendSoundCommand(val);
+}
+
+void handleToggleCSV() {
+    csvLogging = !csvLogging;
+    Serial.print(F("[INFO] CSV logging is now "));
+    Serial.println(csvLogging ? F("ON") : F("OFF"));
+    Serial.println();
+}
+
+void handleCoinUp() {
+    Serial.println(F("[ACTION] Playing Coin Up (0x6A)..."));
+    sg.SendSoundCommand(0x6A);
+    Serial.println(F("[DONE] Coin Up sound sent."));
+    Serial.println();
+}
+            
+void handleShot() {
+    Serial.println(F("[ACTION] Playing Shot (0x3B)..."));
+    sg.SendSoundCommand(0x3B);
+    Serial.println(F("[DONE] Shot sound sent."));
+    Serial.println();
+}
+
+void handleIntro() {
+    Serial.println(F("[ACTION] Playing Level 1 Intro (0x1F)..."));
+    sg.SendSoundCommand(0x1F);
+    Serial.println(F("[DONE] Intro sound sent."));
+    Serial.println();
+}
+
+void ShowMenu()
+{
+    Serial.println(F("===================================="));
+    Serial.println(F("  Sounds Good Test Utility  v 1.0   " ));
+    Serial.println(F("  For Rampage Roms" ));
+    Serial.println(F("===================================="));
+    Serial.println(F("Commands:"));
+    Serial.println(F("  R - RESET sound board"));
+    Serial.println(F("  T - TEST SWEEP (0x01 to 0x7F)"));
+    Serial.println(F("      Press 'X' during sweep to abort"));
+    Serial.println(F("  M - MANUAL command entry (2 hex digits)"));
+    Serial.println(F("  L - TOGGLE CSV logging ON/OFF"));
+    Serial.println(F("  U - UNIT TEST MODE"));
+    Serial.println();
+    Serial.println(F("  S - Send SILENCE (0x00)"));
+    Serial.println();
+    Serial.println(F("  H - HELICOPTER start / stop (loop)) (0x10) / (0x01)"));
+    Serial.println(F("  E - Engine sound start / Stop (loop) (0x12) / (0x05)"));
+    Serial.println();
+    Serial.println(F("  I - Level 1 Intro (0x1F)"));
+    Serial.println(F("  G - Shot SOUND (0x3B)"));
+    Serial.println(F("  C - COIN UP SOUND (0x6A)"));
+    Serial.println();
+    Serial.println(F("===================================="));
+    Serial.println();
+}
+
