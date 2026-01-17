@@ -1,6 +1,16 @@
 #include <Arduino.h>
+
+#include <LcdKeypad.h>
+#include <LiquidTWI2.h>
+
+#include <SpinTimer.h>
+#include <SpinTimerContext.h>
+#include <UptimeInfo.h>
+
+
 #include "soundsgood.hpp"
 #include "Helpers.hpp"
+#include "LCD_UI.hpp"
 
 unsigned long startTime = 0;         // Variable to store start time
 const unsigned long interval = 1000; // 1 second
@@ -25,7 +35,8 @@ void setup()
         delay(200);
     }
 
-    ShowMenu();
+    lcdUiInit();
+    lcdShowMenu(true);
 
     startTime = millis(); // Initialize start time
 }
@@ -34,62 +45,63 @@ void setup()
 void loop()
 {
     // Flash the led every second to show we're alive
+    static bool ledBlinkState = false;
     unsigned long elapsedTime = millis() - startTime;
     if (elapsedTime >= interval)
     {
-        digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
+        ledBlinkState = !ledBlinkState;
+        digitalWrite(LED_BUILTIN, ledBlinkState);
         startTime = millis();
+        lcdShowMenu(ledBlinkState);
     }
 
-    if (!Serial.available())
-        return;
+    // Button-based menu navigation
+    int btns = lcdReadButtons();
+    static int lastBtns = 0;
+    extern int menuIndex;
+    const int menuCount = 6;
+    // Menu: 0-Heli, 1-Eng, 2-Sil, 3-Coin, 4-Shot, 5-Intro
 
-    char c = Serial.read();
+    if (btns != lastBtns && btns != 0) {
+        if (btns & 0x01) { // UP
+            menuIndex = (menuIndex == 0) ? menuCount - 1 : menuIndex - 1;
+            lcdShowMenu(ledBlinkState);
+        }
+        if (btns & 0x02) { // DOWN
+            menuIndex = (menuIndex + 1) % menuCount;
+            lcdShowMenu(ledBlinkState);
+        }
+        if (btns & 0x10) { // SELECT
+            switch (menuIndex) {
+                case 0: handleHelicopterLoop(); lcdShowMessage("Heli"); break;
+                case 1: handleEngineLoop(); lcdShowMessage("Engine"); break;
+                case 2: handleSilence(); lcdShowMessage("Silence"); break;
+                case 3: handleCoinUp(); lcdShowMessage("Coin Up"); break;
+                case 4: handleShot(); lcdShowMessage("Shot"); break;
+                case 5: handleIntro(); lcdShowMessage("Intro"); break;
+            }
+            delay(1000);
+            lcdShowMenu(ledBlinkState);
+        }
+    }
+    lastBtns = btns;
 
-    switch (c) {
-        case 'S': case 's':
-            handleSilence();
-            break;
-        case 'R': case 'r':
-            handleReset();
-            break;
-        case 'T': case 't':
-            handleTestSweep();
-            break;
-        case 'M': case 'm':
-            handleManualEntry();
-            break;
-        case 'L': case 'l':
-            handleToggleCSV();
-            break;
-        case 'H': case 'h':
-            handleHelicopterLoop();
-            break;
-
-        case 'E': case 'e':
-            handleEngineLoop();
-            break;
-
-        case 'G': case 'g':
-            handleShot();
-            break;
-
-        case 'C': case 'c':
-            handleCoinUp();
-            break;
-        
-        case 'I': case 'i':
-            handleIntro();
-            break;
-        
-        case 'U': case 'u':
-            UnitTestMode();
-            break;
-
-        default:
-            // Ignore anything else just show the menu
-            ShowMenu();
-            break;
+    // Serial command fallback for debug
+    if (Serial.available()) {
+        char c = Serial.read();
+        switch (c) {
+            case 'S': case 's': handleSilence(); break;
+            case 'R': case 'r': handleReset(); break;
+            case 'M': case 'm': handleManualEntry(); break;
+            case 'L': case 'l': handleToggleCSV(); break;
+            case 'H': case 'h': handleHelicopterLoop(); break;
+            case 'E': case 'e': handleEngineLoop(); break;
+            case 'G': case 'g': handleShot(); break;
+            case 'C': case 'c': handleCoinUp(); break;
+            case 'I': case 'i': handleIntro(); break;
+            case 'U': case 'u': UnitTestMode(); break;
+            default: lcdShowMenu(); break;
+        }
     }
 }
     
@@ -154,15 +166,6 @@ void handleTestSweep() {
         if (action == 'X' || action == 'x') {
             Serial.println(F("[ABORT] Exiting sweep."));
             return;
-        }
-        if (action == 'L' || action == 'l') {
-            LoopFlags |= mask;
-            SoundExist |= mask; // looping implies sound exists
-            Serial.println(F("[TAG] Marked as LOOPING."));
-        }
-        if (action == 'S' || action == 's') {
-            SoundExist |= mask;
-            Serial.println(F("[TAG] Marked as SOUND EXISTS."));
         }
         Serial.println(F("[ACTION] Sending SILENCE..."));
         sg.SendSoundCommand(0x00);

@@ -1,32 +1,54 @@
 #pragma once
 #include <Arduino.h>
-
-#define PIN_B0   ( 8)
-#define PIN_B1   ( 9)
-#define PIN_B2   (10)
-#define PIN_B3   (11)
-#define PIN_B4   (12)
-#define PIN_B5   (13)
-
-#define PIN_D0   ( 0)
-#define PIN_D1   ( 1)
-#define PIN_D2   ( 2)
-#define PIN_D3   ( 3)
-#define PIN_D4   ( 4)
-#define PIN_D5   ( 5)
-#define PIN_D6   ( 6)
-#define PIN_D7   ( 7)
+#include <pins_arduino.h>
 
 
-#define SG_SD0_PIN   PIN_B0
-#define SG_SD1_PIN   PIN_B1
-#define SG_SD2_PIN   PIN_B2
-#define SG_SD3_PIN   PIN_B3
+// Uno Pin Definitions
+// #define PIN_B0   ( 8)
+// #define PIN_B1   ( 9)
+// #define PIN_B2   (10)
+// #define PIN_B3   (11)
+// #define PIN_B4   (12)
+// #define PIN_B5   (13)
 
-#define SG_SIRQ_PIN  PIN_D4
-#define SG_STAT0_PIN PIN_D5
-#define SG_STAT1_PIN PIN_D6
-#define SG_RESET_PIN PIN_D7
+// #define PIN_D0   ( 0)
+// #define PIN_D1   ( 1)
+// #define PIN_D2   ( 2)
+// #define PIN_D3   ( 3)
+// #define PIN_D4   ( 4)
+// #define PIN_D5   ( 5)
+// #define PIN_D6   ( 6)
+// #define PIN_D7   ( 7)
+
+// Mega2560 Pin Definitions
+#define PIN_PA0  (22)
+#define PIN_PA1  (23)
+#define PIN_PA2  (24)
+#define PIN_PA3  (25)
+#define PIN_PA4  (26)
+#define PIN_PA5  (27)
+#define PIN_PA6  (28)
+#define PIN_PA7  (29)
+
+#define PIN_PC7  (30)
+#define PIN_PC6  (31)
+#define PIN_PC5  (32)
+#define PIN_PC4  (33)
+#define PIN_PC3  (34)
+#define PIN_PC2  (35)
+#define PIN_PC1  (36)   
+#define PIN_PC0  (37)
+
+
+#define SG_SD0_PIN   PIN_PA0
+#define SG_SD1_PIN   PIN_PA2
+#define SG_SD2_PIN   PIN_PA4
+#define SG_SD3_PIN   PIN_PA6
+
+#define SG_SIRQ_PIN  PIN_PC7
+#define SG_STAT0_PIN PIN_PC5
+#define SG_STAT1_PIN PIN_PC3
+#define SG_RESET_PIN PIN_PC1
 
 
 

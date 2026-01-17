@@ -1,8 +1,9 @@
 {
-    "port": "COM4",
+    "port": "COM5",
     "defaultBaudRate": 115200,
-    "board": "arduino:avr:uno",
+    "board": "arduino:avr:mega",
     "programmer": "avrisp",
     "sketch": "Arduino\\Arduino.ino",
-    "output": "build"
+    "output": "build",
+    "configuration": "cpu=atmega2560"
 }
