@@ -15,19 +15,35 @@
 #define LCD_D6 6
 #define LCD_D7 7
 
-// Button pins (example, adjust as needed)
-#define BTN_UP    A0
-#define BTN_DOWN  A1
-#define BTN_LEFT  A2
-#define BTN_RIGHT A3
-#define BTN_SELECT A4
+
+// LCD Keypad Shield uses a resistor ladder on A0
+#define LCD_KEYPAD_ANALOG A0
+
+enum LCDButton {
+	LCD_BTN_NONE = 0,
+	LCD_BTN_RIGHT = 1,
+	LCD_BTN_UP = 2,
+	LCD_BTN_DOWN = 3,
+	LCD_BTN_LEFT = 4,
+	LCD_BTN_SELECT = 5
+};
+
+int lcdReadButtons();
+
 
 extern LiquidCrystal lcd;
 
+typedef void (*MenuHandler)();
+struct LCDMenuItem {
+	const char* label;
+	MenuHandler onClick;
+};
+
 void lcdUiInit();
 int lcdReadButtons();
-extern int menuIndex;
-void lcdShowMenu(bool blink = true);
-void lcdShowMessage(const char* msg);
+void lcdShowMenu();
+void lcdMenuSetItems(const LCDMenuItem* items, int count);
+void lcdHandleButton(int btn);
+void lcdBlinkCursor(bool blink);
 
 #endif // LCD_UI_HPP

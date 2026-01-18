@@ -1,69 +1,179 @@
 #include "LCD_UI.hpp"
 
 
+
 LiquidCrystal lcd(LCD_RS, LCD_EN, LCD_D4, LCD_D5, LCD_D6, LCD_D7);
-int menuIndex = 0; // Global for menu navigation
+
+static const LCDMenuItem* menuItems = nullptr;
+static int menuCount = 0;
+static int menuIndex = 0; // Index of selected item in menuItems (will always be the top item shown)
+void lcdMenuSetItems(const LCDMenuItem* items, int count) {
+    menuItems = items;
+    menuCount = count;
+    menuIndex = 0;
+    // Send the new menu items to the debug port
+    for(int i = 0; i < count; i++)
+    {
+         Serial.print(F("[Menu] Item: "));
+         Serial.println(menuItems[i].label);
+    }
+}
 
 void lcdUiInit() {
     lcd.begin(16, 2);
     lcd.clear();
     lcd.setCursor(0, 0);
-    lcd.print("SoundsGood Ready");
-    pinMode(BTN_UP, INPUT_PULLUP);
-    pinMode(BTN_DOWN, INPUT_PULLUP);
-    pinMode(BTN_LEFT, INPUT_PULLUP);
-    pinMode(BTN_RIGHT, INPUT_PULLUP);
-    pinMode(BTN_SELECT, INPUT_PULLUP);
+    lcd.print(F("SoundsGood Ready"));
+    lcd.setCursor(0, 1);
+    lcd.print(F("v2.0"));
+    for(int i = 10; i > 0; i--) {
+        lcd.setCursor(15,1);
+        lcd.print(i);
+        delay(100);
+    }
+    lcd.clear();
 }
 
+// Typical analog values for DFRobot/SainSmart LCD Keypad Shield
+// RIGHT: 0-50, UP: 51-200, DOWN: 201-400, LEFT: 401-600, SELECT: 601-800, NONE: >800
+// only read they key every 100ms or so
+#define DEBOUNCE_DELAY 100
 int lcdReadButtons() {
-    // Return a bitmask of pressed buttons (0 = pressed for INPUT_PULLUP)
-    int state = 0;
-    if (!digitalRead(BTN_UP))    state |= 0x01;
-    if (!digitalRead(BTN_DOWN))  state |= 0x02;
-    if (!digitalRead(BTN_LEFT))  state |= 0x04;
-    if (!digitalRead(BTN_RIGHT)) state |= 0x08;
-    if (!digitalRead(BTN_SELECT))state |= 0x10;
-    return state;
+    static unsigned long lastReadTime = 0;
+    static int lastKey = LCD_BTN_NONE;
+    unsigned long elapsedTime = millis() - lastReadTime;
+    if (elapsedTime <= DEBOUNCE_DELAY)
+    {
+        return lastKey;
+    }
+    lastReadTime = millis();
+
+    int adcKeyIn = analogRead(LCD_KEYPAD_ANALOG);
+    int newKey = LCD_BTN_NONE;
+
+    if (adcKeyIn < 50)
+    {
+        Serial.println(F("Right"));
+       newKey = LCD_BTN_RIGHT;
+    }
+
+    if (newKey == LCD_BTN_NONE && adcKeyIn < 200)
+    {
+        Serial.println(F("Up"));
+        newKey = LCD_BTN_UP;
+    }
+
+    if (newKey == LCD_BTN_NONE && adcKeyIn < 400)
+    {
+        Serial.println(F("Down"));
+          newKey = LCD_BTN_DOWN;
+    }
+    if (newKey == LCD_BTN_NONE && adcKeyIn < 600)
+    {  
+        Serial.println(F("Left"));
+        newKey = LCD_BTN_LEFT;
+    }
+    if (newKey == LCD_BTN_NONE && adcKeyIn < 800)
+    {
+        Serial.println(F("Select"));
+        newKey = LCD_BTN_SELECT;
+    }
+
+    lastKey = newKey;
+    return newKey;
 }
 
 extern bool helicopterPlaying;
 extern bool enginePlaying;
 
-
-void lcdShowMenu(bool blink) {
-    lcd.clear();
+void lcdBlinkCursor(bool blink) {
     char cursor = blink ? '>' : ' ';
-    switch (menuIndex) {
-        case 0:
-            lcd.setCursor(0, 0); lcd.print(cursor); lcd.print("Heli Loop "); lcd.print(helicopterPlaying ? "*" : " ");
-            lcd.setCursor(0, 1); lcd.print(" Engine Loop"); lcd.print(enginePlaying ? "*" : " ");
-            break;
-        case 1:
-            lcd.setCursor(0, 0); lcd.print(" Heli Loop"); lcd.print(helicopterPlaying ? "*" : " ");
-            lcd.setCursor(0, 1); lcd.print(cursor); lcd.print("Engine Loop "); lcd.print(enginePlaying ? "*" : " ");
-            break;
-        case 2:
-            lcd.setCursor(0, 0); lcd.print(cursor); lcd.print("Silence");
-            lcd.setCursor(0, 1); lcd.print(" Coin Up");
-            break;
-        case 3:
-            lcd.setCursor(0, 0); lcd.print(" Silence");
-            lcd.setCursor(0, 1); lcd.print(cursor); lcd.print("Coin Up");
-            break;
-        case 4:
-            lcd.setCursor(0, 0); lcd.print(cursor); lcd.print("Shot");
-            lcd.setCursor(0, 1); lcd.print(" Intro");
-            break;
-        case 5:
-            lcd.setCursor(0, 0); lcd.print(" Shot");
-            lcd.setCursor(0, 1); lcd.print(cursor); lcd.print("Intro");
-            break;
+    lcd.setCursor(0, 0);
+    lcd.print(cursor);
+}
+
+extern void handleHelicopterLoop();
+extern void handleEngineLoop();
+
+void lcdShowMenu() {
+    if (!menuItems || menuCount == 0)
+        return;
+
+    // Always show two items, scroll if needed
+    for (int i = 0; i < 2; ++i) {
+        int itemIdx = menuIndex + i;
+        lcd.setCursor(1, i);
+        if (itemIdx >= menuCount) {
+            lcd.print(F("                "));
+        } else {
+            //Clear the line first
+            lcd.print(F("                "));
+            lcd.setCursor(1, i);
+            lcd.print(menuItems[itemIdx].label);
+            // Indicate if the sound is playing for loops
+            if (menuItems[itemIdx].onClick == handleHelicopterLoop && helicopterPlaying) {
+                Serial.println(F("Heli playing"));
+                lcd.setCursor(15, i);
+                lcd.print(F("*"));
+            }
+            if (menuItems[itemIdx].onClick == handleEngineLoop && enginePlaying) {
+                Serial.println(F("Engine playing"));
+                lcd.setCursor(15, i);
+                lcd.print(F("*"));
+            }
+        }
     }
 }
 
-void lcdShowMessage(const char* msg) {
-    lcd.clear();
-    lcd.setCursor(0, 0);
-    lcd.print(msg);
+int lastKey = LCD_BTN_NONE;
+void lcdHandleButton(int btn) {
+    if (!menuItems || menuCount == 0)
+        return;
+
+    if (btn == lastKey)
+        return; // Debounce
+    lastKey = btn;
+    int prevIndex = menuIndex;
+
+    // Handle button press
+    switch (btn) {
+    case LCD_BTN_UP:
+    {
+        menuIndex--;
+    }
+    break;
+
+    case LCD_BTN_DOWN:
+    {
+        menuIndex++;
+    }
+    break;
+
+    case LCD_BTN_SELECT:
+    {
+        if (menuIndex >= 0 && menuIndex < menuCount) {
+            MenuHandler handler = menuItems[menuIndex].onClick;
+            if (handler) {
+                handler();
+            }
+        }
+    }
+    break;
+
+    default:
+        btn = LCD_BTN_NONE;
+        break;
+    }
+
+    if (prevIndex != menuIndex) {
+        // Clamp index
+        if (menuIndex < 0)
+            menuIndex = menuCount - 1;
+        if (menuIndex >= menuCount)
+        menuIndex = 0;
+
+        // Update display
+        lcdShowMenu();
+    }
+
 }

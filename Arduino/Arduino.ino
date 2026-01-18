@@ -19,6 +19,33 @@ uint8_t SoundExist = 0;
 bool csvLogging = false;
 SoundsGood sg;
 
+// Handler declarations
+void handleHelicopterLoop();
+void handleEngineLoop();
+void handleSilence();
+void handleReset();
+void handleTestSweep();
+void handleManualEntry();
+void handleToggleCSV();
+void handleCoinUp();
+void handleShot();
+void handleIntro();
+void ShowMenu();
+
+
+
+
+// LCD menu items and handlers
+const LCDMenuItem mainMenu[] = {
+    {"Helio Loop", handleHelicopterLoop},
+    {"Engine Loop", handleEngineLoop},
+    {"Silence", handleSilence},
+    {"Coin Up", handleCoinUp},
+    {"Shot", handleShot},
+    {"Intro", handleIntro},
+};
+const int mainMenuCount = sizeof(mainMenu)/sizeof(mainMenu[0]);
+
 void setup()
 {
     Serial.begin(115200);
@@ -26,9 +53,7 @@ void setup()
     sg.reset();
 
     pinMode(LED_BUILTIN, OUTPUT);
-    // Blink the built-in LED 3 times to indicate setup is complete
-    for (int i = 0; i < 3; i++)
-    {
+    for (int i = 0; i < 3; i++) {
         digitalWrite(LED_BUILTIN, HIGH);
         delay(200);
         digitalWrite(LED_BUILTIN, LOW);
@@ -36,9 +61,9 @@ void setup()
     }
 
     lcdUiInit();
-    lcdShowMenu(true);
-
-    startTime = millis(); // Initialize start time
+    lcdMenuSetItems(mainMenu, mainMenuCount);
+    lcdShowMenu();
+    startTime = millis();
 }
 
 
@@ -51,40 +76,14 @@ void loop()
     {
         ledBlinkState = !ledBlinkState;
         digitalWrite(LED_BUILTIN, ledBlinkState);
+        lcdBlinkCursor(ledBlinkState);
         startTime = millis();
-        lcdShowMenu(ledBlinkState);
     }
 
-    // Button-based menu navigation
-    int btns = lcdReadButtons();
-    static int lastBtns = 0;
-    extern int menuIndex;
-    const int menuCount = 6;
-    // Menu: 0-Heli, 1-Eng, 2-Sil, 3-Coin, 4-Shot, 5-Intro
 
-    if (btns != lastBtns && btns != 0) {
-        if (btns & 0x01) { // UP
-            menuIndex = (menuIndex == 0) ? menuCount - 1 : menuIndex - 1;
-            lcdShowMenu(ledBlinkState);
-        }
-        if (btns & 0x02) { // DOWN
-            menuIndex = (menuIndex + 1) % menuCount;
-            lcdShowMenu(ledBlinkState);
-        }
-        if (btns & 0x10) { // SELECT
-            switch (menuIndex) {
-                case 0: handleHelicopterLoop(); lcdShowMessage("Heli"); break;
-                case 1: handleEngineLoop(); lcdShowMessage("Engine"); break;
-                case 2: handleSilence(); lcdShowMessage("Silence"); break;
-                case 3: handleCoinUp(); lcdShowMessage("Coin Up"); break;
-                case 4: handleShot(); lcdShowMessage("Shot"); break;
-                case 5: handleIntro(); lcdShowMessage("Intro"); break;
-            }
-            delay(1000);
-            lcdShowMenu(ledBlinkState);
-        }
-    }
-    lastBtns = btns;
+    // Button-based menu navigation (scrolling, cursor always at 0,0)
+    int btn = lcdReadButtons();
+    lcdHandleButton(btn);
 
     // Serial command fallback for debug
     if (Serial.available()) {
@@ -100,7 +99,6 @@ void loop()
             case 'C': case 'c': handleCoinUp(); break;
             case 'I': case 'i': handleIntro(); break;
             case 'U': case 'u': UnitTestMode(); break;
-            default: lcdShowMenu(); break;
         }
     }
 }
@@ -116,6 +114,7 @@ void handleHelicopterLoop() {
     }
 
     helicopterPlaying = !helicopterPlaying;
+    lcdShowMenu();
 }
 
 
@@ -130,12 +129,15 @@ void handleEngineLoop() {
     }
 
     enginePlaying = !enginePlaying;
+    lcdShowMenu();
 }
 
 
 void handleSilence() {
     Serial.println(F("[ACTION] Sending SILENCE (00)..."));
     sg.SendSoundCommand(0x00);
+    Serial.println(F("[DONE] Silence command sent."));
+   
 }
 
 void handleReset() {
