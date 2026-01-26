@@ -14,8 +14,10 @@ void lcdMenuSetItems(const LCDMenuItem* items, int count) {
     // Send the new menu items to the debug port
     for(int i = 0; i < count; i++)
     {
+         #ifdef SERIAL_DEBUG
          Serial.print(F("[Menu] Item: "));
          Serial.println(menuItems[i].label);
+         #endif
     }
 }
 
@@ -53,29 +55,39 @@ int lcdReadButtons() {
 
     if (adcKeyIn < 50)
     {
+        #ifdef SERIAL_DEBUG
         Serial.println(F("Right"));
+        #endif
        newKey = LCD_BTN_RIGHT;
     }
 
     if (newKey == LCD_BTN_NONE && adcKeyIn < 200)
     {
+        #ifdef SERIAL_DEBUG
         Serial.println(F("Up"));
+        #endif
         newKey = LCD_BTN_UP;
     }
 
     if (newKey == LCD_BTN_NONE && adcKeyIn < 400)
     {
+        #ifdef SERIAL_DEBUG
         Serial.println(F("Down"));
+        #endif
           newKey = LCD_BTN_DOWN;
     }
     if (newKey == LCD_BTN_NONE && adcKeyIn < 600)
     {  
+        #ifdef SERIAL_DEBUG
         Serial.println(F("Left"));
+        #endif
         newKey = LCD_BTN_LEFT;
     }
     if (newKey == LCD_BTN_NONE && adcKeyIn < 800)
     {
+        #ifdef SERIAL_DEBUG
         Serial.println(F("Select"));
+        #endif
         newKey = LCD_BTN_SELECT;
     }
 
@@ -112,12 +124,16 @@ void lcdShowMenu() {
             lcd.print(menuItems[itemIdx].label);
             // Indicate if the sound is playing for loops
             if (menuItems[itemIdx].onClick == handleHelicopterLoop && helicopterPlaying) {
+                #ifdef SERIAL_DEBUG
                 Serial.println(F("Heli playing"));
+                #endif
                 lcd.setCursor(15, i);
                 lcd.print(F("*"));
             }
             if (menuItems[itemIdx].onClick == handleEngineLoop && enginePlaying) {
+                #ifdef SERIAL_DEBUG
                 Serial.println(F("Engine playing"));
+                #endif
                 lcd.setCursor(15, i);
                 lcd.print(F("*"));
             }

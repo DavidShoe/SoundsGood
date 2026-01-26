@@ -48,26 +48,34 @@ void sendWithDebug(uint8_t cmd) {
     uint8_t host = (cmd >> 4) & 0x0F;
     bool isLoop = (host == 0x1);
 
+    #ifdef SERIAL_DEBUG
     Serial.print("[ACTION] Sending command 0x");
     Serial.println(cmd, HEX);
+    #endif
 
     if (isLoop) {
+        #ifdef SERIAL_DEBUG
         Serial.println("[INFO] Looping sound detected (engine/helicopter).");
+        #endif
     }
 
     sg.sendCommand(cmd);
 
     if (csvLogging) {
+        #ifdef SERIAL_DEBUG
         Serial.print("CMD,0x");
         Serial.print(cmd, HEX);
         Serial.print(",HOST,0x");
         Serial.print(host, HEX);
         Serial.print(",LOOP,");
         Serial.println(isLoop ? "1" : "0");
+        #endif
     }
 
+    #ifdef SERIAL_DEBUG
     Serial.println("[DONE]");
     Serial.println();
+    #endif
 }
 
 
@@ -92,9 +100,11 @@ TestPin testPins[] = {
 const uint8_t NUM_TEST_PINS = sizeof(testPins) / sizeof(TestPin);
 
 void UnitTestMode() {
+    #ifdef SERIAL_DEBUG
     Serial.println("[UNIT] Entering unit test mode.");
     Serial.println("[UNIT] Press < or > to change pins, D to exit.");
     Serial.println();
+    #endif
 
     uint8_t index = 0;
     bool level = false;
@@ -114,11 +124,13 @@ void UnitTestMode() {
             level = !level;
             digitalWrite(testPins[index].pin, level ? HIGH : LOW);
 
+            #ifdef SERIAL_DEBUG
             Serial.print("[UNIT] ");
             Serial.print(testPins[index].name);
             Serial.print(" = ");
             Serial.print(level ? "HIGH" : "LOW");
             Serial.println("   [D]one");
+            #endif
         }
 
         // Check for user input
@@ -126,21 +138,27 @@ void UnitTestMode() {
             char c = Serial.read();
 
             if (c == 'D' || c == 'd') {
+                #ifdef SERIAL_DEBUG
                 Serial.println("[UNIT] Exiting unit test mode.");
                 Serial.println();
+                #endif
                 return;
             }
 
             if (c == '>') {
                 index = (index + 1) % NUM_TEST_PINS;
+                #ifdef SERIAL_DEBUG
                 Serial.print("[UNIT] Switched to pin: ");
                 Serial.println(testPins[index].name);
+                #endif
             }
 
             if (c == '<') {
                 index = (index == 0) ? NUM_TEST_PINS - 1 : index - 1;
+                #ifdef SERIAL_DEBUG
                 Serial.print("[UNIT] Switched to pin: ");
                 Serial.println(testPins[index].name);
+                #endif
             }
 
             // Clear buffer

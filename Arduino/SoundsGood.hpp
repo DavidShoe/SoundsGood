@@ -71,7 +71,6 @@ private:
     void sendNibble(uint8_t nib);
     void writeNibble(uint8_t nibble, bool sIRQHigh);
     void writeNibble(uint8_t value);
-    void setDataLines(uint8_t value);
 };
 
 extern SoundsGood sg;

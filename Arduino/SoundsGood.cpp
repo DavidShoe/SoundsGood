@@ -8,7 +8,9 @@
 #define RESET_MASK 0x20
 
 void SoundsGood::begin() {
+    #ifdef SERIAL_DEBUG
     Serial.println(F("[SG] begin(): Initializing pins"));
+    #endif
     // Data lines from main board to sound board
     pinMode(SG_SD0_PIN, OUTPUT);
     pinMode(SG_SD1_PIN, OUTPUT);
@@ -36,24 +38,34 @@ void SoundsGood::begin() {
 #ifdef SG_STAT1_PIN
     pinMode(SG_STAT1_PIN, INPUT);     // optional, may be NC
 #endif
+    #ifdef SERIAL_DEBUG
     Serial.println(F("[SG] begin(): Pins initialized"));
+    #endif
 }
 
 void SoundsGood::reset() {
+    #ifdef SERIAL_DEBUG
     Serial.println(F("[SG] reset(): Asserting RESET low"));
+    #endif
     digitalWrite(SG_RESET_PIN, LOW);
     delay(10);
+    #ifdef SERIAL_DEBUG
     Serial.println(F("[SG] reset(): Releasing RESET high"));
+    #endif
     digitalWrite(SG_RESET_PIN, HIGH);
     delay(50);
+    #ifdef SERIAL_DEBUG
     Serial.println(F("[SG] reset(): Complete"));
+    #endif
 }
 
 void SoundsGood::writeNibble(uint8_t nibble, bool sIRQHigh) {
+    #ifdef SERIAL_DEBUG
     Serial.print(F("[SG] writeNibble(): nibble=0x"));
     Serial.print(nibble, HEX);
     Serial.print(F(", SIRQ="));
     Serial.println(sIRQHigh ? F("HIGH") : F("LOW"));
+    #endif
     digitalWrite(SG_SD0_PIN, (nibble >> 0) & 0x01);
     digitalWrite(SG_SD1_PIN, (nibble >> 1) & 0x01);
     digitalWrite(SG_SD2_PIN, (nibble >> 2) & 0x01);
@@ -64,15 +76,19 @@ void SoundsGood::writeNibble(uint8_t nibble, bool sIRQHigh) {
 }
 
 void SoundsGood::sendCommand(uint8_t cmd) {
+    #ifdef SERIAL_DEBUG
     Serial.print(F("[SG] sendCommand(): cmd=0x"));
     Serial.println(cmd, HEX);
+    #endif
     uint8_t nib = (cmd >> 4) & 0x0F;
     sendHostCode(nib);
 }
 void SoundsGood::sendHostCode(uint8_t host) {
     host &= 0x0F;
+    #ifdef SERIAL_DEBUG
     Serial.print(F("[SG] sendHostCode(): host nibble=0x"));
     Serial.println(host, HEX);
+    #endif
 
     sendNibble(0x01);
     sendNibble(host);
@@ -95,8 +111,10 @@ void SoundsGood::sendHostCode(uint8_t host) {
 }
 
 void SoundsGood::sendNibble(uint8_t nib) {
+    #ifdef SERIAL_DEBUG
     Serial.print(F("[SG] sendNibble(): nib=0x"));
     Serial.println(nib, HEX);
+    #endif
     digitalWrite(SG_SIRQ_PIN, LOW);
     delayMicroseconds(8); // Increased for reliability
 
@@ -107,7 +125,9 @@ void SoundsGood::sendNibble(uint8_t nib) {
 char buffer[80];
 void SoundsGood::SendSoundCommand(uint8_t cmd) {
     sprintf(buffer, "[SG] SendSoundCommand(): cmd=[0x%02X]\n", cmd);
+    #ifdef SERIAL_DEBUG
     Serial.println(buffer);
+    #endif
     byte LowNibble = cmd & 0x0F;
     byte HighNibble = cmd & 0xF0;
 
@@ -129,7 +149,9 @@ void SoundsGood::SendSoundCommand(uint8_t cmd) {
     OP6(Command4);
     delayMicroseconds(8);
     sprintf(buffer, "[SG] SendSoundCommand(): cmd=[0x%02X] sent.", cmd);
+    #ifdef SERIAL_DEBUG
     Serial.println(buffer);
+    #endif
 // KNown working sequence for sending 0x6A command
     // OP6(0x34);
     // delayMicroseconds(8);
@@ -154,7 +176,9 @@ void SoundsGood::OP6(uint8_t value) {
     byte reset = (value & RESET_MASK) >> 5;
     if (reset == 0) {
         // Active low reset
+        #ifdef SERIAL_DEBUG
         Serial.println(F("[SG] OP6(): Asserting RESET low"));
+        #endif
         digitalWrite(SG_RESET_PIN, LOW);
     } else {
         digitalWrite(SG_RESET_PIN, HIGH);
@@ -177,6 +201,7 @@ void SoundsGood::OP6(uint8_t value) {
     // OP65: RESET (active low)
     digitalWrite(SG_RESET_PIN, (value >> 5) & 0x01 ? HIGH : LOW);
     // OP66, OP67: Not connected
+    #ifdef SERIAL_DEBUG
     Serial.print(F("[SG] OP6(): value=0x"));
     Serial.print(value, HEX);
     Serial.print(F(" SIRQ=")); Serial.print((value >> 0) & 0x01, HEX);
@@ -185,4 +210,5 @@ void SoundsGood::OP6(uint8_t value) {
     Serial.print(F(" SD2=")); Serial.print((value >> 3) & 0x01, HEX);
     Serial.print(F(" SD3=")); Serial.print((value >> 4) & 0x01, HEX);
     Serial.print(F(" RESET=")); Serial.println((value >> 5) & 0x01 ? F("HIGH") : F("LOW"));
+    #endif
 }
