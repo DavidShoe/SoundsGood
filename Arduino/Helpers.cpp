@@ -70,6 +70,9 @@ void sendWithDebug(uint8_t cmd) {
     Serial.println();
 }
 
+
+#ifdef UNIT_TEST_MODE
+
 struct TestPin {
     const char* name;
     uint8_t pin;
@@ -145,3 +148,5 @@ void UnitTestMode() {
         }
     }
 }
+
+#endif

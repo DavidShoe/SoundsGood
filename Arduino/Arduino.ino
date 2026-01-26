@@ -32,8 +32,9 @@ void handleShot();
 void handleIntro();
 void ShowMenu();
 
-
-
+#ifdef UNIT_TEST_MODE
+void UnitTestMode();
+#endif
 
 // LCD menu items and handlers
 const LCDMenuItem mainMenu[] = {
@@ -43,6 +44,9 @@ const LCDMenuItem mainMenu[] = {
     {"Coin Up", handleCoinUp},
     {"Shot", handleShot},
     {"Intro", handleIntro},
+    #ifdef UNIT_TEST_MODE
+    {"Unit test", UnitTestMode},
+    #endif
 };
 const int mainMenuCount = sizeof(mainMenu)/sizeof(mainMenu[0]);
 
@@ -98,7 +102,9 @@ void loop()
             case 'G': case 'g': handleShot(); break;
             case 'C': case 'c': handleCoinUp(); break;
             case 'I': case 'i': handleIntro(); break;
+            #ifdef UNIT_TEST_MODE
             case 'U': case 'u': UnitTestMode(); break;
+            #endif
         }
     }
 }
@@ -243,8 +249,10 @@ void ShowMenu()
     Serial.println(F("      Press 'X' during sweep to abort"));
     Serial.println(F("  M - MANUAL command entry (2 hex digits)"));
     Serial.println(F("  L - TOGGLE CSV logging ON/OFF"));
+#ifdef UNIT_TEST_MODE    
     Serial.println(F("  U - UNIT TEST MODE"));
     Serial.println();
+#endif
     Serial.println(F("  S - Send SILENCE (0x00)"));
     Serial.println();
     Serial.println(F("  H - HELICOPTER start / stop (loop)) (0x10) / (0x01)"));

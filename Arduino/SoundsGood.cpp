@@ -160,8 +160,8 @@ void SoundsGood::OP6(uint8_t value) {
         digitalWrite(SG_RESET_PIN, HIGH);
     }
 
-    // Set the output data lines, keeping whatever was in PB4 and PB5
-    PORTB = data | (PORTB & 0x30);
+    // Set the output data lines, keeping whatever was in the high nibble
+    DATA_PORT = data | (DATA_PORT & 0x30);
 
     // OP60–OP67: DB0–DB7
     // OP60: STI (SIRQ)

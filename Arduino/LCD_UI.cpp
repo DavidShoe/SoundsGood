@@ -25,7 +25,7 @@ void lcdUiInit() {
     lcd.setCursor(0, 0);
     lcd.print(F("SoundsGood Ready"));
     lcd.setCursor(0, 1);
-    lcd.print(F("v2.0"));
+    lcd.print(F("v2.1"));
     for(int i = 10; i > 0; i--) {
         lcd.setCursor(15,1);
         lcd.print(i);
